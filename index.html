@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Anime GIF Randomizer</title>
+    <style>
+        /* Compact Discord Dark Theme layout */
+        body { font-family: sans-serif; text-align: center; padding: 15px; background: #313338; color: #dbdee1; display: flex; flex-direction: column; align-items: center; min-height: 100vh; margin: 0; box-sizing: border-box; }
+        h1 { color: #f2f3f5; font-size: 22px; margin: 5px 0; }
+        .counter { font-size: 13px; color: #949ba4; margin-bottom: 10px; font-weight: bold; background: #1e1f22; padding: 4px 10px; border-radius: 4px; display: inline-block; }
+        
+        button { font-size: 18px; padding: 10px 20px; cursor: pointer; border-radius: 6px; border: none; background: #5865F2; color: white; font-weight: bold; margin: 5px; transition: background 0.2s; }
+        button:hover { background: #4752c4; }
+        
+        .setup-box { width: 90%; max-width: 500px; margin-bottom: 10px; text-align: center; background: #2b2d31; padding: 10px; border-radius: 6px; border: 1px solid #1e1f22; }
+        textarea { width: 100%; height: 90px; background: #2f3136; color: #b9bbbe; border: 1px solid #202225; border-radius: 5px; padding: 8px; font-family: monospace; font-size: 14px; box-sizing: border-box; resize: vertical; }
+        textarea:focus { border-color: #5865F2; outline: none; }
+
+        .database-box {
+            width: 90%;
+            max-width: 500px;
+            display: flex;
+            gap: 5px;
+            margin-bottom: 5px;
+        }
+        .database-box select {
+            flex: 1;
+            min-width: 0;
+            background: #2f3136;
+            color: #b9bbbe;
+            border: 1px solid #202225;
+            border-radius: 5px;
+            padding: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+        .database-box select:focus { border-color: #5865F2; }
+        .add-db-btn {
+            font-size: 12px;
+            padding: 5px 10px;
+            background: #4e5058;
+            color: white;
+            margin: 0;
+            white-space: nowrap;
+        }
+        .add-db-btn:hover { background: #686a74; }
+
+        .filter-box { width: 90%; max-width: 500px; margin-bottom: 5px; }
+        .filter-box input {
+            width: 100%;
+            background: #2f3136;
+            color: #b9bbbe;
+            border: 1px solid #202225;
+            border-radius: 5px;
+            padding: 8px;
+            font-family: sans-serif;
+            font-size: 14px;
+            box-sizing: border-box;
+            outline: none;
+        }
+        .filter-box input:focus { border-color: #5865F2; }
+        .filter-status { font-size: 12px; color: #949ba4; min-height: 16px; margin-top: 3px; }
+
+        .save-btn { font-size: 12px; padding: 5px 10px; background: #23a55a; color: white; margin-top: 5px; }
+        .save-btn:hover { background: #1a7f43; }
+
+        #result { margin-top: 10px; font-size: 16px; min-height: 50px; display: flex; flex-direction: column; align-items: center; width: 100%; }
+        .roll-index { font-size: 13px; color: #23a55a; font-weight: bold; margin-bottom: 3px; background: rgba(35, 165, 90, 0.1); padding: 2px 8px; border-radius: 4px; }
+        
+        a { color: #00aff4; text-decoration: none; word-break: break-all; font-weight: bold; margin-top: 5px; margin-bottom: 5px; font-size: 14px; }
+        a:hover { text-decoration: underline; }
+        
+        .copy-btn { font-size: 13px; padding: 6px 12px; background: #4e5058; color: white; border-radius: 4px; border: none; cursor: pointer; margin-top: 2px; margin-bottom: 8px; }
+        .copy-btn:hover { background: #686a74; }
+        .gif-container { width: 100%; max-width: 260px; border-radius: 8px; overflow: hidden; margin-top: 2px; }
+        
+        .history-section { width: 100%; max-width: 400px; margin-top: 10px; text-align: center; }
+        .toggle-btn { font-size: 12px; padding: 5px 10px; background: #2b2d31; color: #b5bac1; border: 1px solid #1e1f22; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .toggle-btn:hover { background: #35373c; color: #fff; }
+        
+        .history-list { display: none; overflow-y: auto; list-style: none; padding: 0; margin: 10px 0 0 0; max-height: 140px; text-align: left; }
+        .history-item { background: #2b2d31; margin-bottom: 5px; padding: 8px; border-radius: 6px; font-size: 12px; display: flex; flex-direction: column; border-left: 3px solid #5865F2; }
+        .history-item span { color: #949ba4; margin-bottom: 2px; font-weight: bold; }
+        .history-item a { margin: 0; font-size: 12px; color: #00a8fc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+
+        .reset-btn-container { margin-top: 25px; padding-bottom: 10px; }
+        .reset-btn { font-size: 11px; padding: 4px 8px; background: transparent; color: #72767d; border: 1px solid #4f545c; border-radius: 4px; font-weight: normal; margin: 0; cursor: pointer; }
+        .reset-btn:hover { background: rgba(218, 55, 60, 0.15); color: #f04747; border-color: #da373c; }
+    </style>
+</head>
+<body>
+    <h1>Discord Game GIF Picker</h1>
+    <div id="liveCounter" class="counter">0 GIFs Loaded in App Memory</div>
+    
+    <div class="setup-box" id="setupBox">
+        <textarea id="linkInput" placeholder="Just paste your links here..."></textarea>
+        <br>
+        <button class="save-btn" onclick="saveLinksToCache()">💾 Save List to App Memory</button>
+    </div>
+
+    <div class="database-box">
+        <select id="databaseSelect" aria-label="Select GIF database"></select>
+        <button class="add-db-btn" onclick="addDatabase()">＋ Add Database</button>
+    </div>
+
+    <div class="filter-box">
+        <input id="filterInput" type="text" placeholder='Filter links (e.g. "one")' autocomplete="off">
+        <div id="filterStatus" class="filter-status"></div>
+    </div>
+
+    <button onclick="pickGif()">🎲 Pick a Random GIF</button>
+    
+    <div id="result"></div>
+
+    <div class="history-section">
+        <button class="toggle-btn" onclick="toggleHistory()">📜 Show Roll History</button>
+        <ul id="historyList" class="history-list"></ul>
+    </div>
+
+    <div class="reset-btn-container">
+        <button class="reset-btn" onclick="resetDatabase()">🗑️ Reset Database</button>
+    </div>
+
+    <script>
+        const STORAGE_KEY = "gameGifDatabases";
+        const OLD_STORAGE_KEY = "gameGifDatabase";
+
+        let databases = {};
+        let activeDatabase = "";
+        let rollHistory = [];
+
+        const $ = (id) => document.getElementById(id);
+
+        window.addEventListener("DOMContentLoaded", loadSavedGifs);
+
+        function loadSavedGifs() {
+            const savedData = localStorage.getItem(STORAGE_KEY);
+
+            if (savedData) {
+                try {
+                    const parsed = JSON.parse(savedData);
+
+                    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+                        databases = parsed;
+                    }
+                } catch {
+                    databases = {};
+                }
+            }
+
+            // Keep the old single-list version working when upgrading.
+            if (Object.keys(databases).length === 0) {
+                const oldData = localStorage.getItem(OLD_STORAGE_KEY);
+
+                if (oldData) {
+                    try {
+                        const oldList = JSON.parse(oldData);
+
+                        if (Array.isArray(oldList) && oldList.length) {
+                            databases = { "My GIFs": oldList };
+                            saveDatabases();
+                        }
+                    } catch {
+                        // Ignore invalid old data.
+                    }
+                }
+            }
+
+            const names = Object.keys(databases);
+
+            if (names.length) {
+                activeDatabase = names[0];
+            }
+
+            renderDatabaseSelect();
+            updateDatabaseUI();
+        }
+
+        function saveDatabases() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(databases));
+        }
+
+        function getCurrentGifs() {
+            return databases[activeDatabase] || [];
+        }
+
+        function renderDatabaseSelect() {
+            const select = $("databaseSelect");
+
+            select.innerHTML = Object.keys(databases)
+                .map(name => `
+                    <option value="${escapeHtml(name)}" ${name === activeDatabase ? "selected" : ""}>
+                        ${escapeHtml(name)}
+                    </option>
+                `)
+                .join("");
+
+            select.disabled = Object.keys(databases).length === 0;
+        }
+
+        function updateDatabaseUI() {
+            const hasDatabase = Boolean(activeDatabase && databases[activeDatabase]);
+
+            $("setupBox").style.display = hasDatabase ? "none" : "block";
+            $("linkInput").value = "";
+            updateCounter();
+            updateFilterStatus();
+        }
+
+        function addDatabase() {
+            const name = prompt("Enter a name for the new GIF database:");
+
+            if (!name) return;
+
+            const databaseName = name.trim();
+
+            if (!databaseName) return;
+
+            if (databases[databaseName]) {
+                alert("A database with that name already exists.");
+                return;
+            }
+
+            databases[databaseName] = [];
+            activeDatabase = databaseName;
+
+            saveDatabases();
+            renderDatabaseSelect();
+            updateDatabaseUI();
+
+            $("setupBox").style.display = "block";
+            $("linkInput").focus();
+        }
+
+        function changeDatabase() {
+            activeDatabase = $("databaseSelect").value;
+            rollHistory = [];
+
+            $("result").innerHTML = "";
+            $("historyList").innerHTML = "";
+
+            updateDatabaseUI();
+        }
+
+        $("databaseSelect").addEventListener("change", changeDatabase);
+
+        function saveLinksToCache() {
+            const rawText = $("linkInput").value.trim();
+
+            if (!rawText) return;
+
+            if (!activeDatabase) {
+                addDatabase();
+
+                if (!activeDatabase) return;
+            }
+
+            databases[activeDatabase] = rawText
+                .split(/\r?\n/)
+                .map(link => link.trim())
+                .filter(Boolean);
+
+            saveDatabases();
+
+            updateCounter();
+            updateFilterStatus();
+            $("setupBox").style.display = "none";
+        }
+
+        function resetDatabase() {
+            if (!activeDatabase) return;
+
+            if (!confirm(`Are you sure you want to clear "${activeDatabase}"?`)) return;
+
+            databases[activeDatabase] = [];
+            saveDatabases();
+
+            rollHistory = [];
+            $("result").innerHTML = "";
+            $("historyList").innerHTML = "";
+            $("linkInput").value = "";
+            $("setupBox").style.display = "block";
+
+            updateCounter();
+            updateFilterStatus();
+        }
+
+        function getFilteredGifs() {
+            const filter = $("filterInput").value.trim().toLowerCase();
+            const currentGifs = getCurrentGifs();
+
+            if (!filter) return currentGifs;
+
+            return currentGifs.filter(link => link.toLowerCase().includes(filter));
+        }
+
+        function updateFilterStatus() {
+            const filter = $("filterInput").value.trim();
+            const matches = getFilteredGifs();
+
+            if (!filter) {
+                $("filterStatus").innerText = "";
+                return;
+            }
+
+            $("filterStatus").innerText =
+                `${matches.length} matching GIF${matches.length === 1 ? "" : "s"} found in "${activeDatabase || "database"}"`;
+        }
+
+        function updateCounter() {
+            const currentGifs = getCurrentGifs();
+
+            $("liveCounter").innerText =
+                `${currentGifs.length} GIFs Loaded From "${activeDatabase || "No Database"}"`;
+        }
+
+        function pickGif() {
+            const currentGifs = getCurrentGifs();
+
+            if (!activeDatabase || currentGifs.length === 0) {
+                $("setupBox").style.display = "block";
+                $("result").innerHTML =
+                    "<p style='color:#f04747;'>This database is empty. Please paste your list above and click save once.</p>";
+                return;
+            }
+
+            const availableGifs = getFilteredGifs();
+
+            if (availableGifs.length === 0) {
+                $("result").innerHTML =
+                    "<p style='color:#f04747;'>No GIFs match your filter in this database.</p>";
+                return;
+            }
+
+            const randomIndex = Math.floor(Math.random() * availableGifs.length);
+            const chosenLink = availableGifs[randomIndex];
+            const originalIndex = currentGifs.indexOf(chosenLink);
+            const humanIndex = originalIndex + 1;
+
+            renderResult(chosenLink, humanIndex, availableGifs.length);
+            addToHistory(humanIndex, chosenLink);
+        }
+
+        function renderResult(chosenLink, originalIndex, filteredTotal) {
+            const numericId = chosenLink.match(/\d+$/);
+            let embedHtml = "";
+
+            if (numericId) {
+                embedHtml = `
+                    <div class="gif-container">
+                        <div class="tenor-gif-embed"
+                             data-postid="${numericId[0]}"
+                             data-share-method="host"
+                             data-aspect-ratio="1"
+                             data-width="100%">
+                            <a href="${chosenLink}">Tenor GIF</a>
+                        </div>
+                    </div>
+                `;
+            }
+
+            const filterActive = $("filterInput").value.trim();
+            const totalLabel = filterActive
+                ? `${filteredTotal} matching`
+                : `${getCurrentGifs().length}`;
+
+            $("result").innerHTML = `
+                <div class="roll-index">🎯 Picked GIF #${originalIndex} out of ${totalLabel}</div>
+                <button id="silentCopyBtn" class="copy-btn">📋 Copy Link</button>
+                ${embedHtml}
+                <a href="${chosenLink}" target="_blank" rel="noopener noreferrer">${escapeHtml(chosenLink)}</a>
+            `;
+
+            $("silentCopyBtn").addEventListener("click", () => copySilently(chosenLink));
+            loadTenorEmbed();
+        }
+
+        function loadTenorEmbed() {
+            if (window.tapi) {
+                window.tapi.render();
+                return;
+            }
+
+            const script = document.createElement("script");
+            script.src = "https://tenor.com/embed.js";
+            script.onload = () => window.tapi?.render();
+            document.body.appendChild(script);
+        }
+
+        function addToHistory(num, link) {
+            rollHistory.unshift({ num, link });
+
+            $("historyList").innerHTML = rollHistory
+                .map(item => `
+                    <li class="history-item">
+                        <span>GIF #${item.num}</span>
+                        <a href="${item.link}" target="_blank" rel="noopener noreferrer" title="${item.link}">
+                            ${escapeHtml(item.link)}
+                        </a>
+                    </li>
+                `)
+                .join("");
+        }
+
+        function toggleHistory() {
+            const list = $("historyList");
+            const button = document.querySelector(".toggle-btn");
+            const isVisible = list.style.display === "block";
+
+            list.style.display = isVisible ? "none" : "block";
+            button.innerText = isVisible
+                ? "📜 Show Roll History"
+                : "🙈 Hide Roll History";
+        }
+
+        async function copySilently(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+
+                const button = $("silentCopyBtn");
+                button.innerText = "✓ Copied!";
+                button.style.background = "#43b581";
+
+                setTimeout(() => {
+                    button.innerText = "📋 Copy Link";
+                    button.style.background = "#4e5058";
+                }, 1000);
+            } catch {
+                // Clipboard access can be blocked by the browser.
+            }
+        }
+
+        function escapeHtml(text) {
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        $("filterInput").addEventListener("input", updateFilterStatus);
+    </script>
+</body>
+</html>
