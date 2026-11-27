@@ -82,7 +82,7 @@
         .history-item span { color: #949ba4; margin-bottom: 2px; font-weight: bold; }
         .history-item a { margin: 0; font-size: 12px; color: #00a8fc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 
-        .reset-btn-container { margin-top: 25px; padding-bottom: 10px; }
+        .reset-btn-container { margin-top: 25px; padding-bottom: 10px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
         .reset-btn { font-size: 11px; padding: 4px 8px; background: transparent; color: #72767d; border: 1px solid #4f545c; border-radius: 4px; font-weight: normal; margin: 0; cursor: pointer; }
         .reset-btn:hover { background: rgba(218, 55, 60, 0.15); color: #f04747; border-color: #da373c; }
     </style>
@@ -118,6 +118,7 @@
 
     <div class="reset-btn-container">
         <button class="reset-btn" onclick="resetDatabase()">🗑️ Reset Database</button>
+        <button class="reset-btn" onclick="resetEverything()">💥 Reset Everything</button>
     </div>
 
     <script>
@@ -284,6 +285,29 @@
             updateFilterStatus();
         }
 
+        function resetEverything() {
+            if (!confirm("Are you sure you want to delete ALL databases, lists, and history? This will reset the app completely.")) return;
+
+            localStorage.removeItem(STORAGE_KEY);
+            localStorage.removeItem(OLD_STORAGE_KEY);
+
+            databases = {};
+            activeDatabase = "";
+            rollHistory = [];
+
+            $("result").innerHTML = "";
+            $("historyList").innerHTML = "";
+            $("historyList").style.display = "none";
+            document.querySelector(".toggle-btn").innerText = "📜 Show Roll History";
+            $("filterInput").value = "";
+            $("linkInput").value = "";
+            $("setupBox").style.display = "block";
+
+            renderDatabaseSelect();
+            updateCounter();
+            updateFilterStatus();
+        }
+
         function getFilteredGifs() {
             const filter = $("filterInput").value.trim().toLowerCase();
             const currentGifs = getCurrentGifs();
@@ -415,6 +439,12 @@
         async function copySilently(text) {
             try {
                 await navigator.clipboard.writeText(text);
+
+                // Clear the filter box and reset pool back to everything on copy
+                if ($("filterInput").value !== "") {
+                    $("filterInput").value = "";
+                    updateFilterStatus();
+                }
 
                 const button = $("silentCopyBtn");
                 button.innerText = "✓ Copied!";
